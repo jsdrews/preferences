@@ -1,0 +1,160 @@
+# https://taskfile.dev
+#
+# Entry point for maintaining the preferences bundle in kb/. CI calls these
+# tasks too, so a run on a laptop and a run in CI are the same command.
+
+version: '3'
+
+vars:
+  KB: kb
+  SITE: site
+  # Official OKF tooling, pinned so a run today and a run next year agree.
+  OKF_REPO: https://github.com/open-knowledge-format/open-knowledge-format
+  OKF_REF: dfef2d1572aba0f9a1b7d305f6cf02836b62cce1
+  OKF_CACHE: .cache/okf/{{.OKF_REF}}
+  VIZ_VENV: .venv-viz
+  AGG: '{{.KB_AGGREGATE}}'
+  BUNDLE_NAME: John Andrews — coding preferences
+  SKILLS_DIR: '{{.SKILLS_DIR | default (printf "%s/.agents/skills" .HOME)}}'
+
+tasks:
+  default:
+    desc: List tasks
+    cmds:
+      - task --list
+    silent: true
+
+  kb:new:
+    desc: "Scaffold a concept: task kb:new -- stack/foo --title 'Foo' --topic foo"
+    cmds:
+      - uv run -q scripts/kb.py new {{.CLI_ARGS}}
+
+  kb:touch:
+    desc: Bump generated.at on concepts edited since the last commit (drops them to unverified)
+    cmds:
+      - uv run -q scripts/kb.py touch {{.CLI_ARGS}}
+
+  kb:verify:
+    desc: "Mark concepts human-reviewed: task kb:verify -- practices/foo.md stack/"
+    cmds:
+      - uv run -q scripts/kb.py verify {{.CLI_ARGS}}
+
+  kb:log:
+    desc: "Add a log.md entry for today: task kb:log -- '**Added**: …'"
+    cmds:
+      - uv run -q scripts/kb.py log {{.CLI_ARGS}}
+
+  kb:index:
+    desc: Regenerate every index.md listing and the root topic list from frontmatter
+    cmds:
+      - uv run -q scripts/kb.py index
+
+  kb:check:
+    desc: Check frontmatter, links, footnotes, unique topics and stale reviews
+    cmds:
+      - uv run -q scripts/kb.py check
+
+  kb:validate:
+    desc: Run the official OKF v0.3 validator (strict)
+    deps: [okf:validator]
+    cmds:
+      - uv run -q --with pyyaml python {{.OKF_CACHE}}/validate.py {{.KB}} --strict
+
+  kb:viz:
+    desc: Build the interactive graph view into site/index.html
+    deps: [okf:viz-venv]
+    cmds:
+      - mkdir -p {{.SITE}}
+      # Call the viewer directly: the reference-agent CLI imports Google ADK at
+      # startup even for `visualize`, and the viewer itself needs only PyYAML.
+      - >-
+        {{.VIZ_VENV}}/bin/python -c "import sys; from pathlib import Path;
+        from reference_agent.viewer import generate_visualization as g;
+        s = g(Path('{{.KB}}'), Path('{{.SITE}}/index.html'), bundle_name='{{.BUNDLE_NAME}}');
+        print(f\"{s['concepts']} concepts, {s['edges']} edges, {s['bytes']} bytes -> {{.SITE}}/index.html\")"
+
+  kb:update:
+    desc: After editing kb/ — touch edited concepts, regenerate indexes, check, validate, rebuild the view
+    cmds:
+      - task: kb:touch
+      - task: kb:index
+      - task: kb:check
+      - task: kb:validate
+      - task: kb:viz
+
+  kb:ci:
+    desc: What CI runs — fails if indexes are stale or the bundle is invalid
+    cmds:
+      - uv run -q scripts/kb.py index --check
+      - task: kb:check
+      - task: kb:validate
+
+  skills:link:
+    desc: "Link this repo's skills into ~/.agents/skills (or SKILLS_DIR=…), so a git pull updates them"
+    cmds:
+      - mkdir -p "{{.SKILLS_DIR}}"
+      - |
+        for s in "{{.TASKFILE_DIR}}"/skills/*/; do
+          name=$(basename "$s"); dest="{{.SKILLS_DIR}}/$name"
+          if [ -e "$dest" ] && [ ! -L "$dest" ]; then
+            echo "skip $name: $dest exists and isn't a link"; continue
+          fi
+          ln -sfn "${s%/}" "$dest" && echo "linked $name -> $dest"
+        done
+    silent: true
+
+  # ---------------------------------------------------------------- aggregates
+  # Build one bundle out of bundles in other repos. AGG is the aggregate's
+  # directory; it defaults to $KB_AGGREGATE.
+
+  agg:add:
+    desc: "Add a repo's bundle: task agg:add AGG=~/kb -- <git-url> [--name N] [--ref R] [--path P]"
+    requires: {vars: [AGG]}
+    cmds:
+      - uv run -q scripts/aggregate.py "{{.AGG}}" add {{.CLI_ARGS}}
+
+  agg:sync:
+    desc: "Pull every bundle (or the named ones), rebuild copies, update index.md and log.md"
+    requires: {vars: [AGG]}
+    cmds:
+      - uv run -q scripts/aggregate.py "{{.AGG}}" sync {{.CLI_ARGS}}
+
+  agg:remove:
+    desc: "Remove a bundle: task agg:remove AGG=~/kb -- <name>"
+    requires: {vars: [AGG]}
+    cmds:
+      - uv run -q scripts/aggregate.py "{{.AGG}}" remove {{.CLI_ARGS}}
+
+  agg:list:
+    desc: List the bundles in an aggregate
+    requires: {vars: [AGG]}
+    cmds:
+      - uv run -q scripts/aggregate.py "{{.AGG}}" list
+
+  agg:check:
+    desc: Validate an aggregate with the official OKF validator
+    requires: {vars: [AGG]}
+    deps: [okf:validator]
+    cmds:
+      - uv run -q --with pyyaml python {{.OKF_CACHE}}/validate.py "{{.AGG}}"
+
+  okf:validator:
+    internal: true
+    cmds:
+      - mkdir -p {{.OKF_CACHE}}
+      - curl -fsSL {{.OKF_REPO}}/raw/{{.OKF_REF}}/skills/okf-generate/scripts/validate.py -o {{.OKF_CACHE}}/validate.py
+    status:
+      - test -f {{.OKF_CACHE}}/validate.py
+
+  okf:viz-venv:
+    internal: true
+    # The reference agent depends on Google ADK and BigQuery, but its viewer
+    # needs only PyYAML, so install it without dependencies.
+    cmds:
+      - uv venv -q --allow-existing {{.VIZ_VENV}}
+      - uv pip install -q --python {{.VIZ_VENV}} pyyaml
+      - uv pip install -q --python {{.VIZ_VENV}} --no-deps "reference-agent @ git+{{.OKF_REPO}}@{{.OKF_REF}}"
+      - echo {{.OKF_REF}} > {{.VIZ_VENV}}/.okf-ref
+    status:
+      - test -x {{.VIZ_VENV}}/bin/python
+      - test "$(cat {{.VIZ_VENV}}/.okf-ref 2>/dev/null)" = "{{.OKF_REF}}"

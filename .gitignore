@@ -1,0 +1,7 @@
+# Tooling the Taskfile manages
+.venv-viz/
+.cache/
+# Built by task kb:viz; CI builds it for Pages
+site/
+# Working notes, not part of the published repo
+.review.md

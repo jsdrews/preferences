@@ -1,0 +1,20 @@
+# Architecture practices
+
+How systems are structured: Clean Architecture, Domain-Driven Design and data-intensive design.
+
+<!-- kb:index -->
+- [Bounded contexts](./bounded-contexts.md) - A larger system splits into bounded contexts, each with one meaning per term, its own model and glossary; contexts talk through explicit translated interfaces, and small projects start as one context.
+- [CQRS — writes upstream, views downstream](./cqrs.md) - Always keep raw writes separate from derived views; use full CQRS (separate command and read models) selectively, where the domain is complex enough — views are derived downstream, tailored per business need, and re-derived instead of migrated.
+- [Dependencies point inward](./dependency-rule.md) - Clean Architecture's dependency rule — domain code imports nothing from delivery or infrastructure; where the domain needs infrastructure, invert the dependency with a small interface the domain owns; enforce boundaries in CI.
+- [Event sourcing — append-only raw events, derived state](./event-sourcing.md) - The principle I want to adopt — an append-only log of raw domain events where current state is a replay and every view a derivation; full event sourcing is for where history matters, not plain CRUD, and isn't yet used in my projects.
+- [Eventual consistency by default](./eventual-consistency.md) - Always prefer eventual consistency — strong consistency only inside one aggregate or transaction; show staleness instead of hiding it; the server's latest observation is the truth; idempotent consumers and replayable logs make every view converge.
+- [Message-based concurrency over locks](./message-based-concurrency.md) - Share state by passing messages to a single owner rather than sharing memory under locks — easier to extend, update, mock, debug and order; locks are a last resort for small private leaf state.
+- [One system of record; everything else is derived](./derived-data.md) - Each fact has one system of record; caches, indexes, read models, generated code and docs are derived and rebuildable; keep raw inputs and derive views with rerunnable steps; never edit derived data directly.
+- [Schemas and APIs evolve compatibly](./schema-evolution.md) - Data formats and APIs stay backward and forward compatible — add optional fields, never rename, reuse or retype in place, deprecate before removing — and a breaking change is explicit, versioned and recorded with a migration.
+- [Services communicate through events](./event-driven.md) - Between services, share data through events rather than synchronous calls; the log is the source of truth and databases are views; events have spec-first, evolving schemas; publish with a transactional outbox to idempotent consumers; no two-phase commit.
+- [SOLID](./solid.md) - Apply the SOLID principles from Clean Architecture in any language — one reason to change per module, extend without editing, honour contracts, depend only on what you use, and invert dependencies at boundaries.
+- [The domain model lives in code](./domain-model.md) - Domain rules are defined once in the domain model and every other copy is derived or cross-checked; domain concepts get value types; aggregates are consistency boundaries changed through their root; external data is parsed into domain types at the boundary.
+- [Time is stored as UTC instants](./time.md) - Store instants in UTC and never a local time without its zone; convert only for display, on the clock that matters to the user; no code assumes a timezone; time rules are defined once and tested at DST, midnight and unusual zones.
+- [Use cases live apart from delivery](./use-cases.md) - Business operations live in application services; HTTP handlers, CLIs, TUIs and jobs are thin adapters that call them, so one use case serves every delivery without duplicated logic.
+- [Writes are idempotent and retries deliberate](./idempotency.md) - Any retryable write is idempotent (upserts, stable source-derived keys, jobs that converge after a crash); retries are bounded, backed off and only for errors that may succeed again; suspicious input keeps the old state instead of overwriting it.
+<!-- /kb:index -->

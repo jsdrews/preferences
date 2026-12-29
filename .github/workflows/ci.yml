@@ -1,0 +1,17 @@
+# Checks the bundle on every push and pull request. Same command locally: task kb:ci
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  kb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-task@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v10
+      - run: task kb:ci

@@ -1,0 +1,35 @@
+---
+name: kb-manage
+description: Build and maintain a knowledge aggregate — one OKF bundle assembled from the kb/ bundles of other git repos — by adding repos by URL, syncing them, removing them, and validating the result. Use for "add this repo's kb", "sync the kb", "update the aggregate", "what's in the aggregate". Not for changing a bundle's contents (that happens in its own repo).
+---
+
+# kb-manage
+
+The tool is `scripts/aggregate.py` in the preferences repo
+(github.com/jsdrews/preferences), run through its Taskfile. `AGG` is the
+aggregate's directory and defaults to `$KB_AGGREGATE`.
+
+| Need | Run from the preferences repo |
+|---|---|
+| Add a repo's bundle | `task agg:add AGG=<dir> -- <git-url> [--name N] [--ref R] [--path P]` |
+| Pull updates from every repo | `task agg:sync AGG=<dir>` (or `-- <name>…` for some) |
+| Remove a bundle | `task agg:remove AGG=<dir> -- <name>` |
+| See what's in it | `task agg:list AGG=<dir>` |
+| Validate it | `task agg:check AGG=<dir>` |
+
+What the tool does:
+
+- **add** sparse-clones the repo into `<dir>/.sources/<name>` (only the bundle
+  directory: `kb/`, or else the shallowest `index.md` with `okf_version`). It copies
+  the bundle to `<dir>/<name>/`, moving its root frontmatter into `bundle.md` and
+  prefixing its `/` links with `/<name>`. Then it records the bundle in
+  `bundles.yaml`, regenerates `index.md` and logs it.
+- **sync** fetches each clone, rebuilds copies whose commit moved, and logs the
+  commit range plus the concepts added, changed and removed. Nothing is logged
+  when nothing moved.
+- `index.md` and `log.md` are generated. Never edit them, or anything under
+  `<name>/`. To pin a bundle, change its `ref` in `bundles.yaml` and sync.
+
+Before acting, say which aggregate and which repos. Adding a repo you weren't
+given, or removing one, needs John's go-ahead. After any change, run
+`task agg:check`.
