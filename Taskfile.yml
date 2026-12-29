@@ -14,7 +14,8 @@ vars:
   OKF_CACHE: .cache/okf/{{.OKF_REF}}
   VIZ_VENV: .venv-viz
   AGG: '{{.KB_AGGREGATE}}'
-  BUNDLE_NAME: John Andrews — coding preferences
+  BUNDLE_NAME:
+    sh: uv run -q scripts/kb.py title
   SKILLS_DIR: '{{.SKILLS_DIR | default (printf "%s/.agents/skills" .HOME)}}'
 
 tasks:
@@ -108,7 +109,7 @@ tasks:
   # directory; it defaults to $KB_AGGREGATE.
 
   agg:add:
-    desc: "Add a repo's bundle: task agg:add AGG=~/kb -- <git-url> [--name N] [--ref R] [--path P]"
+    desc: "Add a bundle: task agg:add AGG=~/kb -- <git-url | local path>… [--name N] [--ref R] [--path P]"
     requires: {vars: [AGG]}
     cmds:
       - uv run -q scripts/aggregate.py "{{.AGG}}" add {{.CLI_ARGS}}

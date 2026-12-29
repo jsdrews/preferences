@@ -1,6 +1,6 @@
 ---
 name: prefs-maintain
-description: Make a change John dictates to the preferences bundle (jsdrews/preferences, kb/) — edit, add, remove or retire a concept — and keep it valid, indexed, verified and logged with the repo's Taskfile. Use for "change my X preference to Y", "remove…", "fix this concept", "rebuild the preferences site", or when another skill needs the bundle mechanics. Not for aggregates (use kb-manage).
+description: Make a change the user dictates to their preferences bundle (the repo's kb/) — edit, add, remove or retire a concept — and keep it valid, indexed, verified and logged with the repo's Taskfile. Use for "change my X preference to Y", "remove…", "fix this concept", "rebuild the preferences site", or when another skill needs the bundle mechanics. Not for aggregates (use kb-manage).
 ---
 
 # prefs-maintain
@@ -14,11 +14,11 @@ Changes to this repo's bundle, in `kb/`. Run from the repo root. Needs
 task kb:new -- <axis>/<name> --title "…" --topic <key>   # only for a new concept
 # edit kb/…
 task kb:update                       # touch edited, index, check, validate, viz
-task kb:verify -- <paths>            # only after John confirms the change
+task kb:verify -- <paths>            # only after the user confirms the change
 task kb:log -- "**Changed**: …"
 ```
 
-Then stop. John commits and pushes. CI runs `task kb:ci`, and Pages republishes
+Then stop. The user commits and pushes. CI runs `task kb:ci`, and Pages republishes
 from `main`.
 
 ## Rules
@@ -28,15 +28,15 @@ from `main`.
   them is hand-written and kept.
 - **`generated.at` is the last meaningful change.** `kb:update` bumps it on
   edited concepts, which drops them to unverified until `kb:verify`. Don't verify
-  on John's behalf: only after he confirms the new wording.
+  on the user's behalf: only after they confirm the new wording.
 - **Topic keys are unique** (`x-pref-topic`) and are how other bundles override
   this one. Renaming a key breaks the override for them, so keep it.
 - **Retire, don't delete,** when other things may link to a concept:
   `status: deprecated`, plus `superseded_by` when there's a replacement.
 - **Quotes are verbatim.** Add follow-ups as new quoted lines; don't rewrite earlier ones.
-- **Privacy rules** are in [prefs-interview](../prefs-interview/SKILL.md#privacy-the-bundle-is-public).
+- **Privacy rules** are in [prefs-interview](../prefs-interview/SKILL.md#privacy).
 - `kb:check` warnings are errors to fix, except "edited after its review",
-  which means the concept is waiting for John.
+  which means the concept is waiting for the user.
 
 ## Tasks
 
@@ -44,7 +44,7 @@ from `main`.
 |---|---|
 | `kb:new` | Scaffold a concept; refuses a taken topic |
 | `kb:update` | `kb:touch` → `kb:index` → `kb:check` → `kb:validate` → `kb:viz` |
-| `kb:verify` | `verified: human:johnandrews`, `status: stable` |
+| `kb:verify` | `verified:` the bundle's `x-pref-owner`, `status: stable` |
 | `kb:log` | Entry under today's date in `kb/log.md` |
 | `kb:viz` | `site/index.html` graph view |
 | `kb:ci` | Checks without fixing: what CI runs |

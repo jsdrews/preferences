@@ -1,11 +1,11 @@
 ---
 name: prefs-interview
-description: Add or update John's coding preferences by interviewing him one question at a time and recording each answer as a concept in the preferences bundle (jsdrews/preferences, kb/). Use when he says "interview me", "add a preference", "remember that I prefer…", "update my preferences", or corrects an agent in a way that should stick. Not for aggregates (use kb-manage) or for dictated edits with no questions (use prefs-maintain).
+description: Add or update the user's coding preferences by interviewing them one question at a time and recording each answer as a concept in their preferences bundle (the repo's kb/). Use when the user says "interview me", "add a preference", "remember that I prefer…", "update my preferences", or corrects an agent in a way that should stick. Not for aggregates (use kb-manage) or for dictated edits with no questions (use prefs-maintain).
 ---
 
 # prefs-interview
 
-Turns John's answers into verified concepts in this repo's `kb/`. Run from
+Turns the user's answers into verified concepts in this repo's `kb/`. Run from
 the repo root. Mechanics (tasks, verification rules) are in
 [prefs-maintain](../prefs-maintain/SKILL.md); read it first.
 
@@ -13,15 +13,15 @@ the repo root. Mechanics (tasks, verification rules) are in
 
 1. Read `kb/index.md`: the axes, layering rules and topic list.
 2. Find the concepts the topic touches. An existing concept is updated, not duplicated.
-3. Gather evidence: his repos, dotfiles, notes. Read committed files only
-   (`git show HEAD:<path>`), and only paths he names.
+3. Gather evidence: their repos, dotfiles, notes. Read committed files only
+   (`git show HEAD:<path>`), and only paths the user names.
 
 ## Asking
 
-- **One question at a time.** He answers `confirm`, `change` or `n/a`, plus detail.
-- **Propose from evidence**, then ask him to confirm it. Name the evidence, and
+- **One question at a time.** The user answers `confirm`, `change` or `n/a`, plus detail.
+- **Propose from evidence**, then ask the user to confirm it. Name the evidence, and
   say which parts are your own inference.
-- **Open questions for strong opinions** that have no evidence. Don't put words in his mouth.
+- **Open questions for strong opinions** that have no evidence. Don't put words in their mouth.
 - **Never assume.** If an answer is ambiguous, or doesn't pick between offered
   options, ask again before writing. If it contradicts the evidence or an
   earlier answer, say so.
@@ -30,31 +30,32 @@ the repo root. Mechanics (tasks, verification rules) are in
 ## Recording each answer
 
 1. Pick the axis:
-   - `practices/`: how he works, anywhere;
+   - `practices/`: how they work, anywhere;
    - `stack/`: tools and libraries;
-   - `infra/`: only his own projects.
+   - `infra/`: only their own projects.
 
    One answer can split across axes.
 2. `task kb:new -- <axis>/<name> --title … --topic … --strength …`, or edit the
    existing concept. The topic key must be new, plain and reusable by other bundles.
-3. Body: rules an agent can follow, then **Why** if he gave one, then
-   `## Recorded answer` with his words verbatim and `x-pref-interview-question` set.
+3. Body: rules an agent can follow, then **Why** if the user gave one, then
+   `## Recorded answer` with their words verbatim and `x-pref-interview-question` set.
 4. Cite sources as GitHub URLs pinned to a commit. Never use a local path.
 
-## Privacy (the bundle is public)
+## Privacy
 
-- **No work references.** Nothing about his employer, work machines or
-  environments. Describe platforms neutrally (macOS; CentOS 7, Rocky 9 and other
-  popular Linux distributions). Redact work mentions in quotes as `[…]`.
-- **Private repos are case studies, not blueprints.** Cite the repo once at a
-  commit with no file paths. Describe the pattern it shows, never its packages,
-  endpoints, features or deployment. Use neutral examples (orders, users).
-- No secrets, emails, hostnames or project IDs.
+A bundle may be published. Before writing anything:
+
+- **Follow the bundle's own publishing rules**: the concept with
+  `x-pref-topic: publishing`, if it has one. They win over the defaults below.
+- **Defaults:** no secrets, credentials, emails, hostnames or project IDs; no
+  local paths (cite GitHub URLs pinned to a commit). For a private repo, cite it
+  once at a commit with no file paths, and describe the pattern it shows rather
+  than how it's built. Redact anything the user asks to keep out of quotes as `[…]`.
 
 ## Finishing
 
 1. `task kb:update`.
-2. Read back each new or changed concept as one line. He confirms or corrects.
-3. `task kb:verify -- <paths>` for the ones he confirmed.
+2. Read back each new or changed concept as one line. The user confirms or corrects.
+3. `task kb:verify -- <paths>` for the ones the user confirmed.
 4. `task kb:log -- "**Interview**: …"` saying what was added or changed.
-5. Stop. He commits.
+5. Stop. The user commits.

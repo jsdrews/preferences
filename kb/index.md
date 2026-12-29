@@ -84,6 +84,7 @@ keys where they mean the same thing:
 - `messaging` (stack)
 - `primary-language` (stack)
 - `project-scaffolding` (practices)
+- `publishing` (practices)
 - `python-tooling` (stack)
 - `schema-evolution` (practices)
 - `schema-migrations` (practices)

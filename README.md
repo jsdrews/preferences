@@ -44,6 +44,7 @@ repos, so an agent can be pointed at a single place. It lives here for now.
 ```bash
 export KB_AGGREGATE=~/kb                                 # where the aggregate lives
 task agg:add -- https://github.com/jsdrews/preferences  # clone kb/, copy, index, log
+task agg:add -- ~/dev/me/repo-a ~/dev/me/repo-b          # local paths, several at once
 task agg:sync                                            # pull every repo, update index and log
 task agg:check                                           # official OKF validator
 ```

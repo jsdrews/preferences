@@ -5,13 +5,13 @@ description: Build and maintain a knowledge aggregate — one OKF bundle assembl
 
 # kb-manage
 
-The tool is `scripts/aggregate.py` in the preferences repo
-(github.com/jsdrews/preferences), run through its Taskfile. `AGG` is the
+The tool is `scripts/aggregate.py`, run through the Taskfile of the repo that
+ships it (the same repo as this skill). `AGG` is the
 aggregate's directory and defaults to `$KB_AGGREGATE`.
 
-| Need | Run from the preferences repo |
+| Need | Run from that repo |
 |---|---|
-| Add a repo's bundle | `task agg:add AGG=<dir> -- <git-url> [--name N] [--ref R] [--path P]` |
+| Add a bundle | `task agg:add AGG=<dir> -- <git-url or local path>… [--name N] [--ref R] [--path P]` |
 | Pull updates from every repo | `task agg:sync AGG=<dir>` (or `-- <name>…` for some) |
 | Remove a bundle | `task agg:remove AGG=<dir> -- <name>` |
 | See what's in it | `task agg:list AGG=<dir>` |
@@ -24,6 +24,10 @@ What the tool does:
   the bundle to `<dir>/<name>/`, moving its root frontmatter into `bundle.md` and
   prefixing its `/` links with `/<name>`. Then it records the bundle in
   `bundles.yaml`, regenerates `index.md` and logs it.
+- **Local paths:** a local git repo is cloned like a remote, so the aggregate
+  gets its *committed* state (uncommitted edits are left out) and links to its
+  `origin` on GitHub when it has one. A plain directory is copied as it stands,
+  and sync re-copies it, tracking a content fingerprint instead of a commit.
 - **sync** fetches each clone, rebuilds copies whose commit moved, and logs the
   commit range plus the concepts added, changed and removed. Nothing is logged
   when nothing moved.
@@ -31,5 +35,5 @@ What the tool does:
   `<name>/`. To pin a bundle, change its `ref` in `bundles.yaml` and sync.
 
 Before acting, say which aggregate and which repos. Adding a repo you weren't
-given, or removing one, needs John's go-ahead. After any change, run
+given, or removing one, needs the user's go-ahead. After any change, run
 `task agg:check`.

@@ -5,7 +5,7 @@
 # ///
 """Build one OKF bundle out of the bundles in other repos.
 
-    aggregate.py <dir> add <git-url> [--name N] [--ref R] [--path P]
+    aggregate.py <dir> add <git-url | local path>… [--name N] [--ref R] [--path P]
     aggregate.py <dir> sync [name…]
     aggregate.py <dir> remove <name>
     aggregate.py <dir> list
@@ -23,6 +23,11 @@ subdirectory index.md (§8), and a nested bundle's root-relative links ("/x")
 would resolve from the aggregate's root (§6). So each copy's root frontmatter
 moves into <n>/bundle.md, and its "/x" links become "/<n>/x". The copies are
 derived data: rebuilt from the clones on every sync, never edited.
+
+A local path works too. A git repo is cloned like a remote, so the aggregate
+gets its committed state and sync follows new commits. A plain directory is
+copied as it stands, and sync re-copies it, tracking a content fingerprint in
+place of a commit.
 """
 
 from __future__ import annotations
@@ -111,6 +116,54 @@ class Aggregate:
 
 # ------------------------------------------------------------------ fetching
 
+def local_dir(url: str) -> Path | None:
+    p = Path(url[7:] if url.startswith("file://") else url).expanduser()
+    return p.resolve() if p.is_dir() else None
+
+
+def is_git_repo(p: Path) -> bool:
+    return subprocess.run(["git", "rev-parse", "--git-dir"], cwd=p, capture_output=True).returncode == 0
+
+
+def fingerprint(d: Path) -> str:
+    """Stands in for a commit when the source is a plain directory."""
+    h = hashlib.sha256()
+    for p in sorted(x for x in d.rglob("*") if x.is_file()
+                    and not any(part.startswith(".") for part in x.relative_to(d).parts)):
+        h.update(p.relative_to(d).as_posix().encode() + b"\0" + p.read_bytes())
+    return h.hexdigest()
+
+
+def find_bundle_dir(d: Path) -> str:
+    """The same rule as find_bundle_path, for a directory on disk."""
+    if (d / "kb" / "index.md").exists():
+        return "kb"
+    for idx in sorted(d.rglob("index.md"), key=lambda p: len(p.relative_to(d).parts)):
+        if any(part.startswith(".") for part in idx.relative_to(d).parts):
+            continue
+        head_ = idx.read_text()[:2000]
+        if head_.startswith("---\n") and re.search(r"^okf_version:", head_, re.M):
+            r = idx.parent.relative_to(d).as_posix()
+            return r or "."
+    sys.exit("no OKF bundle found: expected kb/index.md, or an index.md with okf_version")
+
+
+def public_url(entry: dict) -> str:
+    """Where readers can find the source. A local repo with an origin remote
+    is linked by that remote, so a shared aggregate holds no local paths."""
+    if entry.get("kind") in ("git-local", "dir"):
+        loc = Path(entry["url"])
+        if entry["kind"] == "git-local" and loc.exists():
+            r = subprocess.run(["git", "remote", "get-url", "origin"], cwd=loc, capture_output=True, text=True)
+            if r.returncode == 0 and r.stdout.strip():
+                origin = r.stdout.strip()
+                return repo_web_url(origin) if not local_dir(origin) else Path(origin).resolve().as_uri()
+        # A bare "/path" would be a bundle-root path under OKF §6, so a local
+        # source is written as a file:// URI.
+        return Path(entry["url"]).as_uri()
+    return repo_web_url(entry["url"])
+
+
 def find_bundle_path(clone: Path) -> str:
     """kb/ if the repo has one, otherwise the shallowest directory whose
     index.md declares okf_version."""
@@ -169,7 +222,8 @@ def prefix_links(body: str, name: str) -> str:
 
 def build_copy(agg: Aggregate, entry: dict) -> int:
     name = entry["name"]
-    source = agg.src(name) / entry["path"] if entry["path"] != "." else agg.src(name)
+    base = Path(entry["url"]) if entry.get("kind") == "dir" else agg.src(name)
+    source = base / entry["path"] if entry["path"] != "." else base
     dest = agg.dest(name)
     if dest.exists():
         shutil.rmtree(dest)
@@ -194,8 +248,10 @@ def repo_web_url(url: str) -> str:
 
 
 def write_bundle_md(dest: Path, entry: dict, root_fm: dict) -> None:
-    web = repo_web_url(entry["url"])
-    tree = f"{web}/tree/{entry['commit']}" + ("" if entry["path"] == "." else f"/{entry['path']}")
+    web = public_url(entry)
+    sub = "" if entry["path"] == "." else f"/{entry['path']}"
+    tree = (f"{web}/tree/{entry['commit']}{sub}" if web.startswith("https://")
+            else f"{web}{sub}")
     fm = {"type": "Bundle",
           "title": root_fm.get("title") or entry["name"],
           "description": root_fm.get("description") or f"The {entry['name']} bundle.",
@@ -207,7 +263,7 @@ def write_bundle_md(dest: Path, entry: dict, root_fm: dict) -> None:
         if k not in ("title", "description"):
             fm[f"x-bundle-{k}" if not k.startswith("x-") else k] = v
     body = (f"\n# {fm['title']}\n\n{fm['description']}\n\n"
-            f"Copied from [{entry['url']}]({tree}) at `{entry['commit'][:7]}` (ref `{entry['ref']}`), "
+            f"Copied from [{web}]({tree}) at `{entry['commit'][:7]}` (ref `{entry['ref']}`), "
             f"bundle path `{entry['path']}`. Start at its [index](./index.md). Change it in the "
             f"source repo; this copy is rebuilt on every sync.[^source]\n\n"
             f"[^source]: {entry['name']} @ {entry['commit'][:7]}\n")
@@ -243,7 +299,7 @@ def write_index(agg: Aggregate, m: dict) -> None:
     for e in sorted(m["bundles"], key=lambda e: e["name"]):
         bfm, _ = split_fm((agg.dest(e["name"]) / "bundle.md").read_text())
         lines.append(f"- [{bfm['title']}](./{e['name']}/index.md) - {bfm['description']} "
-                     f"([source]({repo_web_url(e['url'])}) @ `{e['commit'][:7]}`, "
+                     f"([source]({public_url(e)}) @ `{e['commit'][:7]}`, "
                      f"[about](./{e['name']}/bundle.md))")
     if not m["bundles"]:
         lines.append("_No bundles yet. Add one with `task agg:add`._")
@@ -266,37 +322,70 @@ def log(agg: Aggregate, entries: list[str]) -> None:
     p.write_text(text)
 
 
-def describe_change(name: str, old: str, new: str, d: tuple[list, list, list], url: str) -> str:
+def describe_change(name: str, old: str, new: str, d: tuple[list, list, list], web: str) -> str:
     added, removed, changed = d
     parts = [f"{len(x)} {w}" for x, w in ((added, "added"), (changed, "changed"), (removed, "removed")) if x]
     detail = "; ".join(f"{w}: " + ", ".join(f"`{x}`" for x in xs[:8]) + (" …" if len(xs) > 8 else "")
                        for xs, w in ((added, "added"), (changed, "changed"), (removed, "removed")) if xs)
-    rng = f"[`{old[:7]}..{new[:7]}`]({repo_web_url(url)}/compare/{old}...{new})"
+    rng = (f"[`{old[:7]}..{new[:7]}`]({web}/compare/{old}...{new})" if web.startswith("https://")
+           else f"`{old[:7]}..{new[:7]}`")
     return f"**Synced** `{name}` {rng}: " + (", ".join(parts) or "no concept changes") + (f". {detail}" if detail else "")
 
 
 # ------------------------------------------------------------------ commands
 
 def cmd_add(agg: Aggregate, a) -> int:
+    if len(a.urls) > 1 and a.name:
+        sys.exit("--name needs a single source")
+    failed = []
+    for url in a.urls:
+        a.url = url
+        try:
+            add_one(agg, a)
+        except SystemExit as e:  # one bad source shouldn't stop the rest
+            print(f"skipped {url}: {e}", file=sys.stderr)
+            failed.append(url)
+    if failed:
+        print(f"{len(failed)} of {len(a.urls)} not added", file=sys.stderr)
+    return 1 if failed else 0
+
+
+def looks_local(url: str) -> bool:
+    return url.startswith(("/", "~", "./", "../", "file://")) or url in (".", "..")
+
+
+def add_one(agg: Aggregate, a) -> int:
     m = agg.load()
-    name = a.name or re.sub(r"\.git$", "", a.url.rstrip("/").split("/")[-1].split(":")[-1])
+    local = local_dir(a.url)
+    if not local and looks_local(a.url):
+        sys.exit(f"no such directory: {a.url}")
+    name = a.name or re.sub(r"\.git$", "", (local.name if local else
+                            a.url.rstrip("/").split("/")[-1].split(":")[-1]))
     if any(e["name"] == name for e in m["bundles"]):
         sys.exit(f"{name} is already in this aggregate; use sync, or --name for a second copy")
     if agg.src(name).exists():
         shutil.rmtree(agg.src(name))
-    clone(a.url, agg.src(name), a.ref)
-    path = a.path or find_bundle_path(agg.src(name))
-    checkout(agg.src(name), path)
-    ref = a.ref or git("rev-parse", "--abbrev-ref", "HEAD", cwd=agg.src(name))
-    entry = {"name": name, "url": a.url, "ref": ref, "path": path, "commit": head(agg.src(name)),
+    if local and not is_git_repo(local):
+        kind, url, ref = "dir", str(local), "-"
+        path = a.path or find_bundle_dir(local)
+        commit = fingerprint(local / path if path != "." else local)
+    else:
+        kind, url = ("git-local", str(local)) if local else ("git", a.url)
+        clone(url, agg.src(name), a.ref)
+        path = a.path or find_bundle_path(agg.src(name))
+        checkout(agg.src(name), path)
+        ref = a.ref or git("rev-parse", "--abbrev-ref", "HEAD", cwd=agg.src(name))
+        commit = head(agg.src(name))
+    entry = {"name": name, "kind": kind, "url": url, "ref": ref, "path": path, "commit": commit,
              "synced_at": now()}
     n = build_copy(agg, entry)
     m["bundles"].append(entry)
     agg.save(m)
     write_index(agg, m)
-    log(agg, [f"**Added** `{name}` from [{a.url}]({repo_web_url(a.url)}) @ `{entry['commit'][:7]}` "
-              f"(path `{path}`, ref `{ref}`): {n} concepts"])
-    print(f"added {name}: {n} concepts from {path}/ @ {entry['commit'][:7]}")
+    web = public_url(entry)
+    src = f"[{web}]({web})" if web.startswith("https://") else f"`{web}`"
+    log(agg, [f"**Added** `{name}` from {src} @ `{commit[:7]}` (path `{path}`, ref `{ref}`): {n} concepts"])
+    print(f"added {name} ({kind}): {n} concepts from {path}/ @ {commit[:7]}")
     return 0
 
 
@@ -306,13 +395,17 @@ def cmd_sync(agg: Aggregate, a) -> int:
     for e in m["bundles"]:
         if a.names and e["name"] not in a.names:
             continue
-        s = agg.src(e["name"])
-        if not s.exists():
-            clone(e["url"], s, e["ref"])
-            checkout(s, e["path"])
-        git("fetch", "--quiet", "origin", e["ref"], cwd=s)
-        git("checkout", "--quiet", "--detach", "FETCH_HEAD", cwd=s)
-        new = head(s)
+        if e.get("kind") == "dir":
+            d = Path(e["url"])
+            new = fingerprint(d / e["path"] if e["path"] != "." else d)
+        else:
+            s = agg.src(e["name"])
+            if not s.exists():
+                clone(e["url"], s, e["ref"])
+                checkout(s, e["path"])
+            git("fetch", "--quiet", "origin", e["ref"], cwd=s)
+            git("checkout", "--quiet", "--detach", "FETCH_HEAD", cwd=s)
+            new = head(s)
         if new == e["commit"] and agg.dest(e["name"]).exists():
             print(f"{e['name']}: up to date @ {new[:7]}")
             continue
@@ -320,7 +413,7 @@ def cmd_sync(agg: Aggregate, a) -> int:
         old, e["commit"], e["synced_at"] = e["commit"], new, now()
         build_copy(agg, e)
         d = diff(before, snapshot(agg.dest(e["name"])))
-        entries.append(describe_change(e["name"], old, new, d, e["url"]))
+        entries.append(describe_change(e["name"], old, new, d, public_url(e)))
         print(f"{e['name']}: {old[:7]} -> {new[:7]} "
               f"(+{len(d[0])} ~{len(d[2])} -{len(d[1])})")
     agg.save(m)
@@ -347,7 +440,7 @@ def cmd_remove(agg: Aggregate, a) -> int:
 
 def cmd_list(agg: Aggregate, a) -> int:
     for e in agg.load()["bundles"]:
-        print(f"{e['name']:20} {e['commit'][:7]}  {e['ref']:10} {e['path']:6} {e['url']}")
+        print(f"{e['name']:20} {e.get('kind', 'git'):9} {e['commit'][:7]}  {e['ref']:10} {e['path']:6} {e['url']}")
     return 0
 
 
@@ -356,8 +449,9 @@ def main() -> int:
     ap.add_argument("dir", type=Path, help="the aggregate directory")
     sub = ap.add_subparsers(dest="cmd", required=True)
     ad = sub.add_parser("add")
-    ad.add_argument("url")
-    ad.add_argument("--name")
+    ad.add_argument("urls", nargs="+", metavar="source",
+                    help="git URLs or local paths (git repos or plain directories)")
+    ad.add_argument("--name", help="only with a single source")
     ad.add_argument("--ref", help="branch or tag (default: the remote's default branch)")
     ad.add_argument("--path", help="bundle directory in the repo (default: kb, else auto-detect)")
     sy = sub.add_parser("sync")

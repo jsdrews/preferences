@@ -7,16 +7,18 @@
 
     kb.py new <path> --title T --axis A --topic K [--type T] [--strength S]
     kb.py touch [paths…]      bump generated.at on concepts changed since HEAD
-    kb.py verify <paths…>     stamp verified: human:<owner>, status: stable
+    kb.py verify <paths…>     stamp verified: <x-pref-owner>, status: stable
     kb.py index [--check]     regenerate index lists from frontmatter
     kb.py log <message>       add an entry under today's date in log.md
     kb.py check               frontmatter, reserved files, links, footnotes, topics
+    kb.py title               print the bundle's title (root index)
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import os
 import posixpath
 import re
 import subprocess
@@ -27,12 +29,28 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 KB = ROOT / "kb"
-OWNER = "human:johnandrews"
-AUTHOR = "pi/claude-opus-5-5"
 AXES = ("practices", "stack", "infra")
 TYPES = {"practices": "Practice", "stack": "Stack Choice", "infra": "Infrastructure Choice"}
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def owner() -> str:
+    """The bundle's owner, from x-pref-owner on the root index."""
+    fm, _ = read(KB / "index.md")
+    o = fm.get("x-pref-owner")
+    if not o:
+        sys.exit("kb/index.md has no x-pref-owner (e.g. x-pref-owner: \"human:<you>\")")
+    return o
+
+
+def author() -> str:
+    """Who is writing: $KB_AUTHOR, else the pi model, else the owner."""
+    if os.environ.get("KB_AUTHOR"):
+        return os.environ["KB_AUTHOR"]
+    if os.environ.get("PI_MODEL"):
+        return f"pi/{os.environ['PI_MODEL']}"
+    return owner()
 
 
 def now() -> str:
@@ -83,7 +101,7 @@ def cmd_new(a) -> int:
         sys.exit(f"topic {a.topic!r} is already used by {taken[a.topic]}")
     fm = {"type": a.type or TYPES[axis], "title": a.title, "description": a.description or "TODO",
           "tags": a.tags.split(",") if a.tags else [], "status": "draft",
-          "generated": {"by": a.by, "at": now()},
+          "generated": {"by": a.by or author(), "at": now()},
           "sources": [{"id": "interview", "resource": "/log.md", "title": "Preference interview (see log.md)"}],
           "x-pref-topic": a.topic, "x-pref-axis": axis, "x-pref-strength": a.strength}
     body = (f"\n# {a.title}\n\n- TODO: the preference, as rules an agent can follow.\n\n"
@@ -131,7 +149,7 @@ def cmd_touch(a) -> int:
     paths = [KB / p for p in a.paths] if a.paths else [p for p in concepts() if needs_touch(p)]
     for p in paths:
         fm, body = read(p)
-        fm.setdefault("generated", {"by": AUTHOR})["at"] = now()
+        fm.setdefault("generated", {"by": author()})["at"] = now()
         write(p, fm, body)
         print(f"touched {rel(p)}")
     if not paths:
@@ -140,14 +158,14 @@ def cmd_touch(a) -> int:
 
 
 def cmd_verify(a) -> int:
-    stamp = now()
+    stamp, who = now(), owner()
     for name in a.paths:
         p = KB / name
         targets = sorted(x for x in p.rglob("*.md") if x in set(concepts())) if p.is_dir() else [p]
         for t in targets:
             fm, body = read(t)
             fm["status"] = "stable"
-            fm["verified"] = {"by": OWNER, "at": stamp}
+            fm["verified"] = {"by": who, "at": stamp}
             write(t, fm, body)
             print(f"verified {rel(t)}")
     return 0
@@ -310,7 +328,7 @@ def main() -> int:
     n.add_argument("--description")
     n.add_argument("--tags")
     n.add_argument("--strength", default="default", choices=("strong", "default", "mild"))
-    n.add_argument("--by", default=AUTHOR, help="generated.by actor")
+    n.add_argument("--by", help="generated.by actor (default: $KB_AUTHOR, the pi model, or the owner)")
     t = sub.add_parser("touch")
     t.add_argument("paths", nargs="*")
     v = sub.add_parser("verify")
@@ -320,7 +338,11 @@ def main() -> int:
     lg = sub.add_parser("log")
     lg.add_argument("message", nargs="+")
     sub.add_parser("check")
+    sub.add_parser("title")
     a = ap.parse_args()
+    if a.cmd == "title":
+        print(read(KB / "index.md")[0].get("title", "kb"))
+        return 0
     return {"new": cmd_new, "touch": cmd_touch, "verify": cmd_verify,
             "index": cmd_index, "log": cmd_log, "check": cmd_check}[a.cmd](a)
 

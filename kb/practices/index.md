@@ -28,5 +28,6 @@ How work is done. Independent of environment.
 - [Taskfile is every repo's entrypoint](./taskfile-entrypoint.md) - Every repo exposes its workflows as Taskfile tasks, and CI calls tasks instead of writing its own commands.
 - [Testing strategy](./testing-strategy.md) - Use the cheapest test that catches the regression, run every test through Task so humans and CI run the same thing, gate tests that need outside resources, and cross-check rules written more than once; formal and user-level verification are being built out.
 - [Validate at the boundaries, trust the inside](./error-handling.md) - Validate input at system boundaries, trust internal calls, fix root causes rather than guarding symptoms, and never fail silently — return partial data and the error together.
+- [What the published bundle may say](./publishing.md) - This bundle is public — no references to work or work environments, and private repos are case studies cited without file paths or details of how they're built.
 - [Writing is concise](./concise-writing.md) - Comments and documents are as concise as possible, with no slop.
 <!-- /kb:index -->
