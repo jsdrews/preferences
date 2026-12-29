@@ -6,10 +6,13 @@ tags:
 - privacy
 - publishing
 - okf
-status: draft
+status: stable
 generated:
   by: pi/claude-opus-5-5
   at: '2026-12-29T01:33:22Z'
+verified:
+  by: human:johnandrews
+  at: '2026-12-29T01:36:08Z'
 sources:
 - id: interview
   resource: /log.md
