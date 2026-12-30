@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-29
+- **Changed**: practices/knowledge-bundles/ no longer reads as a tuilib template. generated-from-sources: the bundle is built from the sources a repo already has; AGENTS.md stays where it is unless it grows too large to read (tuilib's .agents/ split came from its 2,000-line AGENTS.md). claims-checked-against-code: .agents/ only if the repo has one. All five concepts name tuilib as a worked example, not a layout to copy. Awaiting re-verification.
 - **Interview**: Questions 65–70 from tuilib's kb practices (add-okf-bundle @ 48c359d): added practices/knowledge-bundles/ (generated from sources, CI enforcement, versioned editions, claims checked against code, reading protocol) and practices/prove-checks-can-fail. Added practices/publishing (what the public bundle may say). All verified.
 
 ## 2026-12-28

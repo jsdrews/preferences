@@ -10,10 +10,10 @@ tags:
 status: stable
 generated:
   by: pi/claude-opus-5-5
-  at: '2026-12-30T00:41:54Z'
+  at: '2026-12-30T01:26:54Z'
 verified:
   by: human:johnandrews
-  at: '2026-12-30T00:54:05Z'
+  at: '2026-12-30T01:41:02Z'
 sources:
 - id: interview
   resource: /log.md
@@ -43,6 +43,9 @@ x-pref-interview-question: 67
 - **The bundle tells agents to check the edition:** a copy reached another way
   (an aggregate, a clone of `main`) compares its pinned version with the
   project's dependency and switches if they differ.[^tl-index]
+
+tuilib is a worked example (`x-tuilib-version`, re-pinned by its release job);
+the principle is what to follow, not its file names.
 
 ## Recorded answer
 

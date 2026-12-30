@@ -55,7 +55,8 @@ A bundle may be published. Before writing anything:
 ## Finishing
 
 1. `task kb:update`.
-2. Read back each new or changed concept as one line. The user confirms or corrects.
-3. `task kb:verify -- <paths>` for the ones the user confirmed.
-4. `task kb:log -- "**Interview**: …"` saying what was added or changed.
+2. `task kb:log -- "**Interview**: …"` saying what was added or changed.
+3. Read back each new or changed concept as one line. The user confirms or corrects.
+4. `task kb:verify -- <paths>` for the ones the user confirmed, and
+   `task kb:log -- "**Verified**: …"`.
 5. Stop. The user commits.

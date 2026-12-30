@@ -10,10 +10,10 @@ tags:
 status: stable
 generated:
   by: pi/claude-opus-5-5
-  at: '2026-12-30T00:41:02Z'
+  at: '2026-12-30T01:26:54Z'
 verified:
   by: human:johnandrews
-  at: '2026-12-30T00:54:05Z'
+  at: '2026-12-30T01:41:02Z'
 sources:
 - id: interview
   resource: /log.md
@@ -40,6 +40,9 @@ x-pref-interview-question: 66
   not set by hand in the settings.[^tl-ruleset]
 - **Automation earns the check rather than bypassing it:** the release job runs
   `kb:ci` on its own commit, marks it, then fast-forwards `main`.[^tl-ci]
+
+tuilib is a worked example (its `kb` job, ruleset and release job); the
+principle is what to follow, not its file names.
 
 ## Recorded answer
 

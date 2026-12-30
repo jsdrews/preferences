@@ -10,10 +10,10 @@ tags:
 status: stable
 generated:
   by: pi/claude-opus-5-5
-  at: '2026-12-30T00:44:22Z'
+  at: '2026-12-30T01:26:54Z'
 verified:
   by: human:johnandrews
-  at: '2026-12-30T00:54:05Z'
+  at: '2026-12-30T01:41:02Z'
 sources:
 - id: interview
   resource: /log.md
@@ -38,14 +38,17 @@ against the code:[^tl-check]
 - **Every name it uses exists** (package paths such as `pkg/…`). Design
   documents and the changelog are exempt: they describe proposals and history.
 - **The pin is the newest release tag** ([versioned editions](./versioned-editions.md)).
-- **Docs code compiles.** Code blocks in `docs/`, `.agents/` and `README.md`
+- **Docs code compiles.** Code blocks in the repo's docs and agent files
+  (`docs/`, `README.md`, `AGENTS.md`, and `.agents/` if there is one)
   type-check against the current API. Excerpts share a skeleton file for
   undeclared names; a block meant not to compile is marked
-  `<!-- snippet: skip — why -->`.[^tl-snippets]
+  `<!-- snippet: skip — why -->` (e.g. tuilib's `internal/docsnippets`).[^tl-snippets]
 - **The shipped skill and the bundle can't drift:** the check fails when the
   skill cites a section or directory the bundle no longer has.
 
 Each of these checks is itself [proven able to fail](../prove-checks-can-fail.md).
+tuilib is a worked example (`scripts/kb/check.py`); follow the checks, not its
+file layout.
 
 ## Recorded answer
 

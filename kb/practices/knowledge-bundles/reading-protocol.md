@@ -10,10 +10,10 @@ tags:
 status: stable
 generated:
   by: pi/claude-opus-5-5
-  at: '2026-12-30T00:51:39Z'
+  at: '2026-12-30T01:26:54Z'
 verified:
   by: human:johnandrews
-  at: '2026-12-30T00:54:05Z'
+  at: '2026-12-30T01:41:02Z'
 sources:
 - id: interview
   resource: /log.md
@@ -45,6 +45,9 @@ x-pref-interview-question: 70
   `.agents/skills/` (or `.claude/skills/`).[^tl-skill]
 - **It works beside an aggregate's `kb-use`:** a bundle reached through an
   aggregate sends agents back to the edition matching their dependency.
+
+tuilib is a worked example (`kb/index.md` and `skills/tuilib/`); the principle
+is what to follow, not its file names.
 
 ## Recorded answer
 
