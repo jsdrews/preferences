@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-29
+- **Interview**: Questions 65–70 from tuilib's kb practices (add-okf-bundle @ 48c359d): added practices/knowledge-bundles/ (generated from sources, CI enforcement, versioned editions, claims checked against code, reading protocol) and practices/prove-checks-can-fail. Added practices/publishing (what the public bundle may say). All verified.
+
 ## 2026-12-28
 - **Redaction**: Removed environment-specific references (platforms are now "macOS and popular Linux distributions"; quotes marked […]). localscene, a private case-study project, is cited as one source at its commit with no file paths, and its domain examples are replaced by neutral ones. No preference changed, so verification stands.
 - **Review**: Final review done. Open items resolved (uv tool install, ruff replaces isort and black, project dependencies need no permission but are reported, CQRS principle always and pattern selectively with read models in the write store, Kafka default and Pub/Sub on my GCP projects, camelCase for non-Python APIs with `field[gte]` comparisons, batch shapes, exact talk links, renamed repo URLs). All 68 concepts verified by human:johnandrews and marked stable.

@@ -370,9 +370,17 @@ def add_one(agg: Aggregate, a) -> int:
         path = a.path or find_bundle_dir(local)
         commit = fingerprint(local / path if path != "." else local)
     else:
+        sub = None
+        if local:
+            # A folder inside a repo (e.g. <repo>/kb): clone the repo, and use
+            # the folder as the bundle path.
+            top = Path(git("rev-parse", "--show-toplevel", cwd=local)).resolve()
+            if top != local:
+                sub = local.relative_to(top).as_posix()
+                local = top
         kind, url = ("git-local", str(local)) if local else ("git", a.url)
         clone(url, agg.src(name), a.ref)
-        path = a.path or find_bundle_path(agg.src(name))
+        path = a.path or sub or find_bundle_path(agg.src(name))
         checkout(agg.src(name), path)
         ref = a.ref or git("rev-parse", "--abbrev-ref", "HEAD", cwd=agg.src(name))
         commit = head(agg.src(name))

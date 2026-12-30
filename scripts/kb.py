@@ -307,6 +307,16 @@ def cmd_check(a) -> int:
                                          else posixpath.join(posixpath.dirname(r), path))
                 if not res.startswith("..") and not (KB / res).exists():
                     errors.append(f"{r}: broken link {target}")
+    # The shipped skills send agents to named sections of the root index; a
+    # renamed heading would leave them pointing at nothing.
+    headings = re.findall(r"^#{1,6} (.+)$", (KB / "index.md").read_text(), re.M)
+    # Only the prefs-* skills target this bundle; kb-use speaks about any bundle.
+    for sk in sorted((ROOT / "skills").glob("prefs-*/SKILL.md")):
+        text = " ".join(sk.read_text().split())
+        for names in re.findall(r"\*\*([A-Z][^*]+)\*\*((?: and \*\*[A-Z][^*]+\*\*)*) sections?", text):
+            for name in [names[0]] + re.findall(r"\*\*([^*]+)\*\*", names[1]):
+                if not any(h.startswith(name) for h in headings):
+                    errors.append(f"{sk.relative_to(ROOT)}: sends agents to a '{name}' section kb/index.md lacks")
     for w in warnings:
         print("warn ", w)
     for e in errors:

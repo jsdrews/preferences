@@ -6,6 +6,7 @@ How work is done. Independent of environment.
 - [API design](./api/index.md) - A standard for HTTP APIs, written spec-first.
 - [Architecture practices](./architecture/index.md) - How systems are structured: Clean Architecture, Domain-Driven Design and data-intensive design.
 - [Go practices](./go/index.md) - How Go code is written and structured. Go is the default language.
+- [Knowledge bundles](./knowledge-bundles/index.md) - How code repos build, check, version and ship their knowledge bundles.
 - [A project's tooling starts simple](./start-simple-with-tooling.md) - New projects call host-installed tools from Task; containerising tools is an option to move to when portability is needed.
 - [A shared domain vocabulary defines the codebase](./domain-vocabulary.md) - Each codebase is defined by a well-designed domain vocabulary (a glossary with terms to avoid) built with domain-modelling principles, and code, docs, plans and agents use it consistently.
 - [Agents work in clear, structured steps](./agent-workflow.md) - I drive and agents assist — dry, unopinionated, doing tasks; workflows stand on their own without agents; repeatable work becomes deterministic scripts; correctness is proven; agents state goals before acting, don't assume and don't loop.
@@ -20,6 +21,7 @@ How work is done. Independent of environment.
 - [Knowledge bundle conventions](./knowledge-bundles.md) - Knowledge lives in OKF bundles under kb/, preferences use the practices/stack/infra axes, and published bundles link to GitHub, never local paths.
 - [Migrations fix forward](./fix-forward-migrations.md) - Never edit an applied migration; fix forward with a new one, and don't write down migrations.
 - [Plan non-trivial changes in a spec first](./spec-before-code.md) - Non-trivial changes get a spec before code; the tool is undecided between OpenSpec, GitHub spec-kit, Matt Pocock's to-spec/to-tickets and pstack's architect.
+- [Prove tests and checks can fail](./prove-checks-can-fail.md) - A test or check is only trusted once it's been shown to pass on correct code and fail on broken code — mutants break one thing in a temporary copy and each must be caught, against a passing baseline, through a task.
 - [Scaffold new projects with agent skills](./scaffold-with-skills.md) - Project scaffolding is shifting from cookiecutter/cruft templates to agent skills; don't reach for cruft by default.
 - [Secrets stay out of the repo and out of output](./secrets-stay-out-of-the-repo.md) - Real secret values live only in a gitignored local env file; agents never commit it, print it, or put secrets in code or config.
 - [Small, focused libraries over frameworks](./small-libraries-over-frameworks.md) - Prefer small libraries that each do one thing over large frameworks that own the program's structure.

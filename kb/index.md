@@ -14,7 +14,33 @@ bundle (company, team, project) that uses the same axis names.
 - **stack/**: which languages, libraries and tools to use. A default wherever I choose the tools.
 - **infra/**: where and how my projects run. Only applies when selected.
 
-**Combining bundles (layering).**
+## Using this bundle
+
+**Before planning or writing code**, read in this order and nothing more:
+
+1. The [practices](./practices/index.md) index, then the concepts whose line
+   touches the task. Practices apply almost everywhere.
+2. The [stack](./stack/index.md) concepts for the languages and tools involved.
+3. [infra](./infra/index.md) only when the work is in my own projects.
+
+**Find things by grep, not by reading every index.** Frontmatter is one line
+per field:
+
+```sh
+grep -rl '^x-pref-topic: http-server' .
+grep -rli '^description:.*logging' .
+grep -rl '^x-pref-strength: strong' practices
+```
+
+**Trust.** Prefer concepts with a current `verified` stamp. `status: draft`
+means not yet reviewed. `x-pref-strength` (`strong`, `default`, `mild`) says
+how firmly a preference holds.
+
+**Cite** the concept paths you used. **Corrections** go to this bundle's repo
+(github.com/jsdrews/preferences) through its `prefs-interview` or
+`prefs-maintain` skills, never to a copy of it.
+
+## Combining bundles (layering)
 
 1. **This bundle is the base.** Its `practices/` apply almost everywhere. Its
    `stack/` applies to my projects and to any project that doesn't override it.
@@ -78,6 +104,11 @@ keys where they mean the same thing:
 - `go-testing` (practices)
 - `http-server` (stack)
 - `idempotency` (practices)
+- `kb-ci-enforcement` (practices)
+- `kb-claim-checks` (practices)
+- `kb-generation` (practices)
+- `kb-reading-protocol` (practices)
+- `kb-versioning` (practices)
 - `knowledge-bundles` (practices)
 - `local-env` (stack)
 - `logging` (practices)
@@ -94,6 +125,7 @@ keys where they mean the same thing:
 - `solid` (practices)
 - `stack-adherence` (practices)
 - `task-runner` (practices)
+- `test-the-tests` (practices)
 - `testing-strategy` (practices)
 - `time-handling` (practices)
 - `tool-installation` (practices)

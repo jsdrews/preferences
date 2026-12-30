@@ -31,6 +31,7 @@ For agents working on this bundle:
 
 - [`prefs-interview`](skills/prefs-interview/SKILL.md): add or update preferences by interviewing me.
 - [`prefs-maintain`](skills/prefs-maintain/SKILL.md): make a dictated change and keep the bundle valid.
+- [`prefs-use`](skills/prefs-use/SKILL.md): use this bundle, and only it, when planning or writing code.
 
 `task skills:link` links every skill in `skills/` into `~/.agents/skills`
 (where pi and other Agent Skills tools look; `SKILLS_DIR=…` for elsewhere), so
@@ -50,4 +51,6 @@ task agg:check                                           # official OKF validato
 ```
 
 Skills: [`kb-manage`](skills/kb-manage/SKILL.md) (build and maintain an
-aggregate) and [`kb-use`](skills/kb-use/SKILL.md) (point an agent at it).
+aggregate) and [`kb-use`](skills/kb-use/SKILL.md) (point an agent at it, or at some of its
+bundles, aggregates and single bundles by path, in any mix:
+`/skill:kb-use preferences tuilib`, `/skill:kb-use ~/kb ~/dev/me/foo/kb`).
